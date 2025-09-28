@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Al Huda Center</title>
+
+<style>
+@font-face {
+    font-family: 'Amiri';
+    src: url('fonts/Amiri-Regular.ttf') format('truetype');
+}
+body {
+    font-family: 'Amiri', serif;
+    margin:0;
+    padding:0;
+    background:black;
+    color:#00f;
+    overflow-x:hidden;
+}
+#splash {
+    position:fixed;
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:40px;
+    font-weight:bold;
+    color:#00f;
+    background: linear-gradient(45deg, #00f, #0ff);
+    animation: splashAnim 3s forwards;
+    text-align:center;
+}
+@keyframes splashAnim {
+    0% {opacity:0; transform:scale(0);}
+    50% {opacity:1; transform:scale(1.5);}
+    100% {opacity:0; transform:scale(2);}
+}
+section { display:none; padding:20px; }
+input, select, button { font-size:25px; margin:5px; padding:8px; }
+button {
+    cursor:pointer;
+    border:none;
+    border-radius:12px;
+    font-weight:bold;
+    box-shadow:0 4px 6px rgba(0,0,0,0.5);
+    transition:0.2s;
+}
+button:hover { transform: translateY(-2px); box-shadow:0 6px 8px rgba(0,0,0,0.6); }
+.green-btn { background:green; color:white; }
+.discount-btn { margin:3px; padding:12px; border-radius:12px; font-weight:bold; }
+.open-btn { background:#1E90FF; color:white; }
+.alert-btn { background:#FFA500; color:white; }
+.tajweed-btn { background:#FF1493; color:white; }
+table { width:100%; border-collapse:collapse; margin-top:20px; font-size:25px; }
+th, td { border:1px solid #00f; padding:5px; text-align:center; }
+.success { background:green; color:white; }
+.fail { background:red; color:white; }
+</style>
+</head>
+<body>
+
+<!-- Splash Screen -->
+<div id="splash">بسم الله الرحمن الرحيم</div>
+
+<!-- تسجيل الدخول -->
+<section id="login-section">
+<h2>تسجيل الدخول</h2>
+<input type="email" id="email" placeholder="البريد الإلكتروني">
+<button id="loginBtn" class="green-btn">تسجيل الدخول</button>
+<p id="emailWarning" style="color:red;"></p>
+</section>
+
+<!-- إضافة الطالب -->
+<section id="add-student-section">
+<h2>إضافة طالب</h2>
+<input type="text" id="studentName" placeholder="اسم الطالب">
+<input type="text" id="courseName" placeholder="المقرر">
+<input type="text" id="fromDate" placeholder="من">
+<input type="text" id="toDate" placeholder="إلى">
+<input type="text" id="courseType" placeholder="نوع المقرر"><br>
+
+<button id="selectLevelBtn" class="green-btn">اختيار المستوى</button>
+<select id="levelSelect">
+    <option value="غير محدد">غير محدد</option>
+    <option value="تمهيدي">تمهيدي</option>
+    <option value="المستوى الأول">المستوى الأول</option>
+    <option value="المستوى الثاني">المستوى الثاني</option>
+    <option value="المستوى الثالث">المستوى الثالث</option>
+    <option value="المهرة">المهرة</option>
+    <option value="المدرسة">المدرسة</option>
+</select><br>
+
+<input type="number" id="finalScore" placeholder="الدرجة النهائية">
+<input type="number" id="scoreAfterDiscount" placeholder="النتيجة بعد الخصم" readonly><br>
+
+<!-- اختيار نوع الخصم -->
+<div>
+    <button id="percentBtn" class="green-btn">خصم بالمئوية (%)</button>
+    <button id="pointsBtn" class="green-btn">خصم بالدرجة</button>
+</div>
+
+<!-- أزرار الخصم بالمئوية -->
+<div id="percentDiscounts" style="display:none; margin-top:10px;">
+    <button class="discount-btn open-btn" data-type="percent" data-value="-10">فتح / شكل -10%</button>
+    <button class="discount-btn alert-btn" data-type="percent" data-value="-5">تنبيه -5%</button>
+    <button class="discount-btn tajweed-btn" data-type="percent" data-value="-2.5">تجويد -2.5%</button>
+</div>
+
+<!-- أزرار الخصم بالدرجة -->
+<div id="pointsDiscounts" style="display:none; margin-top:10px;">
+    <button class="discount-btn open-btn" data-type="points" data-value="-1">فتح / شكل -1</button>
+    <button class="discount-btn alert-btn" data-type="points" data-value="-0.5">تنبيه -0.5</button>
+    <button class="discount-btn tajweed-btn" data-type="points" data-value="-0.25">تجويد -0.25</button>
+</div>
+
+<button id="addStudentBtn" class="green-btn">إضافة طالب</button>
+</section>
+
+<!-- جداول الطلاب حسب المستوى -->
+<section id="tables-section">
+<h2>جداول الطلاب حسب المستوى</h2>
+<div id="levelButtons"></div>
+<div id="tablesContainer"></div>
+<button id="allStatsBtn" class="green-btn">إحصائيات الطلاب / تنزيل PDF</button>
+</section>
+
+<script src="jspdf.min.js"></script>
+<script src="html2canvas.min.js"></script>
+
+<script>
+// Splash screen
+window.onload=function(){
+    setTimeout(()=>{
+        document.getElementById('splash').style.display='none';
+        initApp();
+    },3000);
+}
+
+// Init login
+function initApp(){
+    const email=localStorage.getItem('userEmail');
+    if(email){
+        document.getElementById('login-section').style.display='none';
+        document.getElementById('add-student-section').style.display='block';
+    }else{
+        document.getElementById('login-section').style.display='block';
+    }
+}
+
+// Login
+document.getElementById('loginBtn').addEventListener('click',()=>{
+    const emailInput=document.getElementById('email').value;
+    const emailWarning=document.getElementById('emailWarning');
+    const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if(!emailInput || !emailPattern.test(emailInput)){
+        emailWarning.textContent="الرجاء إدخال بريد صحيح";
+    }else{
+        localStorage.setItem('userEmail',emailInput);
+        document.getElementById('login-section').style.display='none';
+        document.getElementById('add-student-section').style.display='block';
+    }
+});
+
+// خصم بالمئوية أو بالدرجة
+const percentBtn = document.getElementById('percentBtn');
+const pointsBtn = document.getElementById('pointsBtn');
+const percentDiscounts = document.getElementById('percentDiscounts');
+const pointsDiscounts = document.getElementById('pointsDiscounts');
+
+percentBtn.addEventListener('click',()=>{
+    percentDiscounts.style.display='block';
+    pointsDiscounts.style.display='none';
+    pointsBtn.style.display='none';
+});
+
+pointsBtn.addEventListener('click',()=>{
+    pointsDiscounts.style.display='block';
+    percentDiscounts.style.display='none';
+    percentBtn.style.display='none';
+});
+
+// حساب الخصم عند الضغط على أي زر
+document.querySelectorAll('.discount-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+        const finalScore = parseFloat(document.getElementById('finalScore').value) || 0;
+        let newScore = finalScore;
+        const type = btn.dataset.type;
+        const value = parseFloat(btn.dataset.value);
+        if(type === 'percent') newScore = finalScore + (finalScore*value/100);
+        else newScore = finalScore + value;
+        document.getElementById('scoreAfterDiscount').value = newScore.toFixed(2);
+    });
+});
+
+// Students storage
+const levels=["غير محدد","تمهيدي","المستوى الأول","المستوى الثاني","المستوى الثالث","المهرة","المدرسة"];
+if(!localStorage.getItem('students')){
+    const emptyLevels={};
+    levels.forEach(lvl=>emptyLevels[lvl]=[]);
+    localStorage.setItem('students',JSON.stringify(emptyLevels));
+}
+
+// Add student
+document.getElementById('addStudentBtn').addEventListener('click',()=>{
+    const name=document.getElementById('studentName').value;
+    const course=document.getElementById('courseName').value;
+    const from=document.getElementById('fromDate').value;
+    const to=document.getElementById('toDate').value;
+    const type=document.getElementById('courseType').value;
+    const level=document.getElementById('levelSelect').value;
+    const finalScore=document.getElementById('finalScore').value;
+    const afterDiscount=document.getElementById('scoreAfterDiscount').value;
+    if(!name||!course||!from||!to||!type||!finalScore||!afterDiscount) return alert('الرجاء ملء جميع الحقول');
+
+    let students=JSON.parse(localStorage.getItem('students'));
+    students[level].push({name,course,from,to,type,finalScore,afterDiscount,status:''});
+    localStorage.setItem('students',JSON.stringify(students));
+
+    document.getElementById('studentName').value='';
+    document.getElementById('courseName').value='';
+    document.getElementById('fromDate').value='';
+    document.getElementById('toDate').value='';
+    document.getElementById('courseType').value='';
+    document.getElementById('finalScore').value='';
+    document.getElementById('scoreAfterDiscount').value='';
+
+    renderTables();
+});
+
+// Render tables
+function renderTables(){
+    const container=document.getElementById('tablesContainer');
+    container.innerHTML='';
+    const students=JSON.parse(localStorage.getItem('students'));
+    levels.forEach(level=>{
+        if(students[level].length>0){
+            const tableDiv=document.createElement('div');
+            tableDiv.innerHTML=`<h3>${level}</h3>`;
+            const table=document.createElement('table');
+            const header=table.insertRow();
+            ['اسم الطالب','المقرر','من','إلى','نوع المقرر','الدرجة النهائية','الدرجة بعد الخصم','أزرار'].forEach(h=>{
+                const th=document.createElement('th'); th.textContent=h; header.appendChild(th);
+            });
+            students[level].forEach((stu,idx)=>{
+                const row=table.insertRow();
+                row.insertCell().textContent=stu.name;
+                row.insertCell().textContent=stu.course;
+                row.insertCell().textContent=stu.from;
+                row.insertCell().textContent=stu.to;
+                row.insertCell().textContent=stu.type;
+                row.insertCell().textContent=stu.finalScore;
+                row.insertCell().textContent=stu.afterDiscount;
+
+                const btnCell=row.insertCell();
+                const successBtn=document.createElement('button');
+                successBtn.textContent='ناجح'; successBtn.className='green-btn';
+                successBtn.addEventListener('click',()=>{
+                    row.className='success'; stu.status='success';
+                    localStorage.setItem('students',JSON.stringify(students));
+                });
+                const failBtn=document.createElement('button');
+                failBtn.textContent='فاشل'; failBtn.className='alert-btn';
+                failBtn.addEventListener('click',()=>{
+                    row.className='fail'; stu.status='fail';
+                    localStorage.setItem('students',JSON.stringify(students));
+                });
+                const delBtn=document.createElement('button');
+                delBtn.textContent='حذف';
+                delBtn.addEventListener('click',()=>{
+                    students[level].splice(idx,1);
+                    localStorage.setItem('students',JSON.stringify(students));
+                    renderTables();
+                });
+                btnCell.appendChild(successBtn);
+                btnCell.appendChild(failBtn);
+                btnCell.appendChild(delBtn);
+
+                if(stu.status==='success') row.className='success';
+                if(stu.status==='fail') row.className='fail';
+            });
+            tableDiv.appendChild(table);
+            container.appendChild(tableDiv);
+        }
+    });
+}
+renderTables();
+
+// Level buttons
+const levelButtonsDiv=document.getElementById('levelButtons');
+levels.forEach(lvl=>{
+    const btn=document.createElement('button');
+    btn.textContent=lvl;
+    btn.className='green-btn';
+    btn.addEventListener('click',()=>{ document.getElementById('tablesContainer').scrollIntoView({behavior:'smooth'}); });
+    levelButtonsDiv.appendChild(btn);
+});
+
+// All statistics + PDF
+document.getElementById('allStatsBtn').addEventListener('click',()=>{
